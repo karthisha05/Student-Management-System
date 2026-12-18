@@ -1,0 +1,265 @@
+package com.pack1;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.Scanner;
+import java.util.HashSet;
+import java.util.Objects;
+
+class Students
+{
+    int id;
+    String name;
+    String course;
+    int marks;
+
+    Students(int id, String name, String course, int marks)
+    {
+        this.id = id;
+        this.name = name;
+        this.course = course;
+        this.marks = marks;
+    }
+
+    public boolean equals(Object obj)
+    {
+        if(this == obj)
+            return true;
+
+        if(!(obj instanceof Students))
+            return false;
+
+        Students s = (Students)obj;
+
+        return this.id == s.id;
+    }
+
+    public int hashCode()
+    {
+        return Objects.hash(id);
+    }
+
+    public String toString()
+    {
+        return id + " " + name + " " + course + " " + marks;
+    }
+}
+
+
+public class StudentManagementSystem
+{
+    static String driver = "oracle.jdbc.OracleDriver";
+    static String DBurl = "jdbc:oracle:thin:@//localhost:1521/FREEPDB1";
+    static String uname = "karthisha";
+    static String pwd = "karthisha";
+
+    Scanner sc = new Scanner(System.in);
+
+    public Connection getCon()
+    {
+        Connection con = null;
+
+        try
+        {
+            Class.forName(driver);
+
+            con = DriverManager.getConnection(DBurl, uname, pwd);
+        }
+        catch(Exception e)
+        {
+            e.printStackTrace();
+        }
+
+        return con;
+    }
+
+    public void StudentOperations()
+    {
+        try
+        {
+            Connection con = getCon();
+
+            if(con == null)
+                return;
+
+            HashSet<Students> hs = new HashSet<Students>();
+
+            while(true)
+            {
+                System.out.println("\nSTUDENT MANAGEMENT SYSTEM");
+                System.out.println("1. INSERT STUDENTS");
+                System.out.println("2. RETRIEVE STUDENTS");
+                System.out.println("3. STORE STUDENTS IN HASHSET");
+                System.out.println("4. DISPLAY STUDENTS");
+                System.out.println("5. UPDATE STUDENT MARKS");
+                System.out.println("6. DELETE STUDENTS");
+                System.out.println("7. EXIT");
+
+                System.out.println("Enter your choice:");
+                int choice = Integer.parseInt(sc.nextLine());
+
+                switch(choice)
+                {
+                    case 1 ->
+                    {
+                        System.out.println("Student Id:");
+                        int id = Integer.parseInt(sc.nextLine());
+
+                        System.out.println("Student Name:");
+                        String name = sc.nextLine();
+
+                        System.out.println("Course:");
+                        String course = sc.nextLine();
+
+                        System.out.println("Marks:");
+                        int marks = Integer.parseInt(sc.nextLine());
+
+                        PreparedStatement pstmt = con.prepareStatement("INSERT INTO STUDENTS(SID,SNAME,COURSE,MARKS) VALUES(?,?,?,?)");
+
+                        pstmt.setInt(1, id);
+                        pstmt.setString(2, name);
+                        pstmt.setString(3, course);
+                        pstmt.setInt(4, marks);
+
+                        int rowCount = pstmt.executeUpdate();
+
+                        if(rowCount == 1)
+                        {
+                            System.out.println("Student Inserted Successfully");
+                            hs.clear();
+                        }
+                        else
+                        {
+                            System.out.println("Student Not Inserted");
+                        }
+
+                        pstmt.close();
+                    }
+
+                    case 2 ->
+                    {
+                        PreparedStatement pstmt = con.prepareStatement( "SELECT SID,SNAME,COURSE,MARKS FROM STUDENTS");
+
+                        ResultSet rs = pstmt.executeQuery();
+
+                        System.out.println("Student Details:");
+
+                        while(rs.next())
+                        {
+                            System.out.println( rs.getInt(1) + " " + rs.getString(2) + " " +rs.getString(3) + " " + rs.getInt(4));
+                        }
+                    }
+
+                    case 3 ->
+                    {
+                        hs.clear();
+
+                        PreparedStatement pstmt = con.prepareStatement("SELECT SID,SNAME,COURSE,MARKS FROM STUDENTS");
+
+                        ResultSet rs = pstmt.executeQuery();
+
+                        while(rs.next())
+                        {
+                            Students s = new Students( rs.getInt(1),rs.getString(2), rs.getString(3), rs.getInt(4));
+
+                            hs.add(s);
+                        }
+
+                        System.out.println("Students Stored in HashSet Successfully");
+                    }
+
+                    case 4 ->
+                    {
+                        System.out.println("Displaying Students");
+
+                        if(hs.isEmpty())
+                        {
+                            System.out.println("HashSet is Empty. First Select Option 3.");
+                        }
+                        else
+                        {
+                            for(Students s : hs)
+                            {
+                                System.out.println(s);
+                            }
+                        }
+                    }
+
+                    case 5 ->
+                    {
+                        System.out.println("Student Id:");
+                        int id = Integer.parseInt(sc.nextLine());
+
+                        System.out.println("Enter New Marks:");
+                        int marks = Integer.parseInt(sc.nextLine());
+
+                        PreparedStatement pstmt = con.prepareStatement("UPDATE STUDENTS SET MARKS=? WHERE SID=?");
+
+                        pstmt.setInt(1, marks);
+                        pstmt.setInt(2, id);
+
+                        int rowCount = pstmt.executeUpdate();
+
+                        if(rowCount > 0)
+                        {
+                            System.out.println("Student Marks Updated Successfully");
+                            hs.clear();
+                        }
+                        else
+                        {
+                            System.out.println("Student ID Not Found");
+                        }
+
+                        pstmt.close();
+                    }
+
+                    case 6 ->
+                    {
+                        System.out.println("Enter Student Id to Delete:");
+                        int id = Integer.parseInt(sc.nextLine());
+
+                        PreparedStatement pstmt = con.prepareStatement( "DELETE FROM STUDENTS WHERE SID=?");
+
+                        pstmt.setInt(1, id);
+
+                        int rowCount = pstmt.executeUpdate();
+
+                        if(rowCount > 0)
+                        {
+                            System.out.println("Student Deleted Successfully");
+                            hs.clear();
+                        }
+                        else
+                        {
+                            System.out.println("Student ID Not Found");
+                        }
+                    }
+
+                    case 7 ->
+                    {
+                        System.out.println("Thank You!");
+                        return;
+                    }
+
+                    default ->
+                    {
+                        System.out.println("Invalid Choice");
+                    }
+                }
+            }
+        }
+        catch(Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
+    public static void main(String[] args)
+    {
+        StudentManagementSystem obj = new StudentManagementSystem();
+
+        obj.StudentOperations();
+    }
+}
